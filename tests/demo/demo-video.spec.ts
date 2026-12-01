@@ -9,7 +9,7 @@ async function caption(page: Page, title: string, sub = "") {
       document.getElementById("demo-caption")?.remove();
       const el = document.createElement("div");
       el.id = "demo-caption";
-      el.setAttribute("style", "position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:99999;max-width:980px;background:rgba(28,40,70,.94);color:#fff;border-radius:14px;padding:14px 22px;font:600 19px/1.35 'Segoe UI',Arial,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center");
+      el.setAttribute("style", "position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:99999;pointer-events:none;max-width:980px;background:rgba(28,40,70,.94);color:#fff;border-radius:14px;padding:14px 22px;font:600 19px/1.35 'Segoe UI',Arial,sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.35);text-align:center");
       el.innerHTML = `${t}${s ? `<div style="font:400 14.5px/1.4 'Segoe UI',Arial,sans-serif;color:#cdd6ea;margin-top:5px">${s}</div>` : ""}`;
       document.body.appendChild(el);
     },
