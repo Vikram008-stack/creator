@@ -15,7 +15,7 @@ for exactly what was taken from Figma and what was adapted.
 ## Links
 
 - **Live app:** https://glowleaf-creator-deals.vercel.app (live mode, Gmail sending, no sign-in)
-- **Demo video:** [docs/demo/glowleaf-demo.webm](docs/demo/glowleaf-demo.webm) (captioned walkthrough, test mode)
+- **Demo walkthrough script:** `tests/demo/demo-video.spec.ts` (captioned walkthrough in test mode; `npx playwright test -c playwright.demo.config.ts`)
 - **Components map:** [docs/components-map-swimlane.png](docs/components-map-swimlane.png) · [detailed map](docs/component-map.png)
 
 ## How it works (current build)
