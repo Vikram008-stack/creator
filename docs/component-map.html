@@ -1,0 +1,133 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Glowleaf component map</title>
+<style>
+  :root { --ink:#2a1832; --muted:#7a6584; --line:#e9d6ef; --pink:#e90083; --purple:#6f3bc4; --green:#2f8f6b; --amber:#b86e00; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { width:1800px; background:#fdf8fc; font-family:"Segoe UI", Inter, Arial, sans-serif; color:var(--ink); padding:36px 40px 40px; }
+  header { display:flex; align-items:flex-end; justify-content:space-between; margin-bottom:22px; }
+  h1 { font-size:30px; letter-spacing:-.02em; }
+  h1 span { color:var(--pink); }
+  header p { color:var(--muted); font-size:14px; margin-top:4px; }
+  .legend { display:flex; gap:14px; font-size:12px; color:var(--muted); }
+  .legend i { display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  .cols { display:grid; grid-template-columns: 210px 300px 300px 430px 330px; gap:26px; position:relative; }
+  .col h2 { font-size:12px; letter-spacing:.14em; text-transform:uppercase; color:var(--muted); margin:0 0 10px 2px; }
+  .box { background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 12px; margin-bottom:10px; box-shadow:0 4px 14px #8a00601a; }
+  .box b { display:block; font-size:14px; margin-bottom:3px; }
+  .box small { display:block; font-size:11.5px; color:var(--muted); line-height:1.45; }
+  .box.actor { border-left:4px solid var(--purple); }
+  .box.ui { border-left:4px solid var(--pink); }
+  .box.api { border-left:4px solid #c4007f; background:#fff7fb; }
+  .box.svc { border-left:4px solid var(--purple); }
+  .box.core { border:2px solid var(--pink); background:linear-gradient(180deg,#fff,#fff3fa); }
+  .box.gate { border:2px solid var(--amber); background:#fffaf0; }
+  .box.infra { border-left:4px solid var(--green); }
+  .tag { display:inline-block; font-size:10px; font-weight:700; letter-spacing:.04em; color:#fff; background:var(--pink); border-radius:999px; padding:1px 7px; margin-left:6px; vertical-align:2px; }
+  .tag.amber { background:var(--amber); } .tag.green { background:var(--green); } .tag.purple { background:var(--purple); }
+  .arrow { position:absolute; top:24px; bottom:0; width:26px; display:flex; align-items:center; justify-content:center; color:#d9a7cf; font-size:26px; }
+  .flow { margin-top:20px; background:#fff; border:1px solid var(--line); border-radius:14px; padding:16px 18px; }
+  .flow h3 { font-size:13px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:12px; }
+  .steps { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  .step { font-size:12.5px; background:#f6eef9; border-radius:999px; padding:6px 12px; }
+  .step.hl { background:#fff1d9; border:1px solid #f0c27a; }
+  .step.ok { background:#e6f5ee; }
+  .steps .sep { color:#c99bc0; font-weight:700; }
+  .rules { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px; }
+  .rules div { font-size:11.5px; color:var(--muted); background:#fbf6fd; border-radius:10px; padding:8px 10px; line-height:1.45; }
+  .rules b { color:var(--ink); }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>glowleaf<span>.</span> Creator Deal Dashboard — component map</h1>
+      <p>Next.js 16 on Vercel · Supabase Postgres · Gemini reads emails · deterministic rules decide · Gmail sends &amp; receives · manager approves</p>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--purple)"></i>People / services</span>
+      <span><i style="background:var(--pink)"></i>Screens / API</span>
+      <span><i style="background:var(--amber)"></i>Approval gate</span>
+      <span><i style="background:var(--green)"></i>Infrastructure</span>
+    </div>
+  </header>
+
+  <div class="cols">
+    <div class="col">
+      <h2>People &amp; inputs</h2>
+      <div class="box actor"><b>Manager</b><small>Signs in with Google (MESA Workspace only). Uploads rosters, approves decisions, decides escalations.</small></div>
+      <div class="box actor"><b>Creators</b><small>Only receive and reply to emails. Never sign in.</small></div>
+      <div class="box actor"><b>Roster workbook</b><small>Creators + Invitations sheets (Glowleaf input template).</small></div>
+      <div class="box actor"><b>Replies workbook</b><small>invite_id, reply_text, from_email: test a batch of replies without real email.</small></div>
+      <div class="box actor"><b>Manager inbox</b><small>Gets the approval list, escalations, receipts and the outreach summary.</small></div>
+    </div>
+
+    <div class="col">
+      <h2>Screens (app/)</h2>
+      <div class="box ui"><b>Overview</b><small>Hero + roster upload, KPI cards, status / funnel / budget / deliverable charts.</small></div>
+      <div class="box ui"><b>Deal funnel</b><small>Invitations table · deal board · creator roster (tabs). Invitation detail with email thread &amp; negotiation log.</small></div>
+      <div class="box ui"><b>Escalations</b><span class="tag amber">approval</span><small>Decisions awaiting approval (classification, reason, email preview, Approve / Reject / Approve all), open escalations, replies upload.</small></div>
+      <div class="box ui"><b>Campaigns · Budget</b><small>Campaigns + deliverables tabs; Budget page: allocation, confirmed spend, savings, compliance.</small></div>
+      <div class="box ui"><b>Activity</b><small>Full audit trail, dead-letter jobs.</small></div>
+      <div class="box ui"><b>Settings · Login</b><small>Gmail connect / test email / check inbox, manager-approval switch, timing, integration health. Sign in with Google.</small></div>
+    </div>
+
+    <div class="col">
+      <h2>API routes (app/api)</h2>
+      <div class="box api"><b>/api/uploads</b><small>Roster upload → validation → campaign launch.</small></div>
+      <div class="box api"><b>/api/test/replies/parse · simulate-reply</b><small>Replies upload: each row runs the real inbound pipeline.</small></div>
+      <div class="box api"><b>/api/approvals · /api/approvals/[id]</b><span class="tag amber">new</span><small>List, approve, reject, approve all, email list to manager now.</small></div>
+      <div class="box api"><b>/api/escalations/[id]/decision</b><small>APPROVE TERMS · REJECT TERMS · REQUEST CLARIFICATION.</small></div>
+      <div class="box api"><b>/api/auth/google · /api/gmail</b><small>OAuth sign-in &amp; Gmail connect, test send, inbox poll.</small></div>
+      <div class="box api"><b>/api/jobs/process</b><span class="tag green">cron</span><small>Every minute: poll Gmail, run due jobs, drain outbox.</small></div>
+      <div class="box api"><b>/api/settings · /api/settings/approval</b><small>Timing and approval switch (admin).</small></div>
+    </div>
+
+    <div class="col">
+      <h2>Services &amp; engine (services/, lib/)</h2>
+      <div class="box svc"><b>Upload &amp; validation</b><small>24 file checks (sheets, headers, IDs, fees, emails, deadlines, duplicates) → validation email with every problem; nothing sent on failure.</small></div>
+      <div class="box svc"><b>Outreach</b><small>Initial email (standard fee) → one reminder → deadline resolution. Opt-out suppression across campaigns.</small></div>
+      <div class="box svc"><b>Inbound ingest</b><small>Dedupe → route by +token / thread / [INV-ID] → sender check → quarantine strangers → bounce = BOUNCED.</small></div>
+      <div class="box core"><b>Negotiation engine</b><span class="tag">core</span><small>Gemini reads the reply (intent, fee, terms) → <b style="display:inline;font-size:11.5px">deterministic rules A–J</b> decide: confirm · counter at max (once) · clarify (once) · decline · opt-out · escalate extra terms. Fees can never exceed the approved maximum.</small></div>
+      <div class="box gate"><b>Manager approval gate</b><span class="tag amber">new</span><small>When ON: decision is held with its reason and a preview of every email (to, subject, body). One approval email per batch → manager replies APPROVE ALL / APPROVE INV-… / REJECT INV-… (or dashboard) → only then applied and sent, exactly as previewed. Stale decisions are re-held; deadline never closes a held reply.</small></div>
+      <div class="box svc"><b>Escalations · Summary · Deliverables</b><small>ESCALATION [INV-xxx] email + manager decision; one "Creator outreach summary" per upload; deliverable tracking &amp; verification.</small></div>
+      <div class="box svc"><b>Transactional outbox + email guard</b><small>Idempotent queue; guard blocks unauthorised amounts/promises; allow-list; Gmail or Resend provider.</small></div>
+    </div>
+
+    <div class="col">
+      <h2>Infrastructure</h2>
+      <div class="box infra"><b>Supabase Postgres</b><small>invitations, creators, campaigns, negotiations, escalations, pending_decisions, approval_batches, email_outbox, email_messages, scheduled_jobs, audit_logs. CHECK constraints + budget trigger.</small></div>
+      <div class="box infra"><b>Supabase Cron</b><small>pg_cron + pg_net call /api/jobs/process every minute (secret in Vault).</small></div>
+      <div class="box infra"><b>Gemini API</b><small>Reads replies (structured JSON). Fallback model + retries; never decides fees.</small></div>
+      <div class="box infra"><b>Gmail API (OAuth)</b><small>Sends from the manager's Gmail; replies to you+token@ are polled from the inbox; unrelated mail never stored.</small></div>
+      <div class="box infra"><b>Google OAuth (Internal)</b><small>MESA Workspace sign-in; tokens encrypted (AES-256-GCM).</small></div>
+      <div class="box infra"><b>Vercel</b><small>Hosting, env secrets, live mode.</small></div>
+    </div>
+  </div>
+
+  <div class="flow">
+    <h3>End-to-end flow (live, approval ON)</h3>
+    <div class="steps">
+      <span class="step">1 Upload roster</span><span class="sep">→</span>
+      <span class="step">2 Validate (24 checks)</span><span class="sep">→</span>
+      <span class="step">3 Outreach from Gmail · [INV-xxx] subject</span><span class="sep">→</span>
+      <span class="step">4 Creator replies (or replies workbook)</span><span class="sep">→</span>
+      <span class="step">5 Inbox poll · route · sender check</span><span class="sep">→</span>
+      <span class="step">6 Gemini reads → rules classify</span><span class="sep">→</span>
+      <span class="step hl">7 Held: reason + email preview</span><span class="sep">→</span>
+      <span class="step hl">8 One approval email to manager</span><span class="sep">→</span>
+      <span class="step hl">9 APPROVE ALL / REJECT INV-…</span><span class="sep">→</span>
+      <span class="step ok">10 Emails sent as previewed · CONFIRMED / ESCALATED</span><span class="sep">→</span>
+      <span class="step ok">11 Creator outreach summary</span>
+    </div>
+    <div class="rules">
+      <div><b>Every email subject</b> starts with the invite ID, e.g. [INV-201] or ESCALATION [INV-201].</div>
+      <div><b>Never above max:</b> agree up to the approved maximum; one counter at max; extra terms always go to the manager.</div>
+      <div><b>Nothing silent:</b> every action is in the audit log; failed jobs retry, then show on Activity.</div>
+      <div><b>Safety:</b> strangers quarantined, opt-outs suppressed, injection text flagged, duplicates ignored.</div>
+    </div>
+  </div>
+</body>
+</html>

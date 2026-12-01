@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Glowleaf components map</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { width:1500px; background:#fff; font-family:"DejaVu Sans", Verdana, "Segoe UI", sans-serif; color:#1c2846; }
+  h1 { text-align:center; font-size:33px; font-weight:800; margin-top:26px; letter-spacing:.2px; }
+  .sub { text-align:center; font-size:19px; color:#5e6676; margin-top:4px; }
+  #map { position:relative; margin:16px 20px 0; }
+  .foot { text-align:center; font-size:17px; color:#4d5566; line-height:1.45; margin:28px auto 30px; max-width:1000px; }
+</style>
+</head>
+<body>
+  <h1>Term 2 · Mid-term · Glowleaf Skincare - Components Map</h1>
+  <div class="sub">Creator deals: every invited creator accounted for within two hours, no fee above its approved maximum · from the case brief</div>
+  <div id="map"></div>
+  <div class="foot">Gemini only reads the replies; deterministic rules decide every fee and status. Nothing reaches a creator until the manager approves the list. Every email subject starts with the invite ID.</div>
+<script>
+const W = 1460, ACTOR = 200, HEAD = 56, LANE = 156, BW = 186, BH = 128;
+const cols = ["Trigger", "Input", "Context", "Processing", "AI", "Output"];
+const colW = (W - ACTOR) / cols.length;
+const lanes = [
+  { name: "Manager", sub: "Glowleaf", bg: "#eef0fb" },
+  { name: "Creator", sub: "Invited", bg: "#eef6fc" },
+  { name: "Roster + Rules", sub: "Context", bg: "#fbf9ec" },
+  { name: "System", sub: "Validate · Route", bg: "#eefaf1" },
+  { name: "Gemini", sub: "Reads", bg: "#fcf0f6" },
+  { name: "Rule Engine", sub: "Decides", bg: "#f2eefb" },
+  { name: "Manager", sub: "Approves", bg: "#fdf5ea" },
+  { name: "Creators + Dashboard", sub: "Output", bg: "#eef9f6" },
+];
+const boxes = [
+  { lane: 0, col: 0, c: "#7b3fd0", t: "Uploads the campaign roster; invites go out from Gmail at the standard fee" },
+  { lane: 1, col: 1, c: "#3b7bd6", t: "Replies to <span style=\"white-space:nowrap\">[INV-xxx]</span>: yes, counteroffer, extra terms or opt-out" },
+  { lane: 2, col: 2, c: "#2fbf5f", t: "Standard + max fee, deliverables, deadlines and rules A&#8209;J ground every decision" },
+  { lane: 3, col: 3, c: "#d9861a", t: "24 file checks; reads the inbox; matches reply to invite; verifies sender" },
+  { lane: 4, col: 4, c: "#c8307a", t: "Reads each reply: intent, fee, extra terms. Never sets a fee" },
+  { lane: 5, col: 3, c: "#6f3bc4", t: "Classifies: confirm, counter at max once, clarify, decline, escalate" },
+  { lane: 6, col: 5, c: "#e06a1a", t: "One approval email with reason + email preview; replies APPROVE / REJECT" },
+  { lane: 7, col: 5, c: "#1f9e8a", t: "Approved emails sent as previewed; dashboard + one outreach summary" },
+];
+// [from, to, style] style: "elbow" (right edge -> left edge), "down" (bottom -> top), "downleft" (bottom -> right edge)
+const links = [[0, 1, "elbow"], [1, 3, "elbow"], [2, 3, "elbow"], [3, 4, "elbow"], [4, 5, "downleft"], [5, 6, "downright"], [6, 7, "down"]];
+
+const H = HEAD + LANE * lanes.length;
+const map = document.getElementById("map");
+map.style.width = W + "px"; map.style.height = H + "px";
+const el = (tag, css, html = "") => { const e = document.createElement(tag); Object.assign(e.style, css); e.innerHTML = html; map.appendChild(e); return e; };
+el("div", { position: "absolute", left: 0, top: 0, width: W + "px", height: HEAD + "px", background: "#1c2846" });
+el("div", { position: "absolute", left: 0, top: 0, width: ACTOR + "px", height: H + "px", background: "#1c2846" });
+el("div", { position: "absolute", left: 0, top: 0, width: ACTOR + "px", height: HEAD + "px", color: "#fff", font: "700 21px 'DejaVu Sans',Verdana,sans-serif", display: "flex", alignItems: "center", justifyContent: "center" }, "Actor");
+cols.forEach((c, i) => el("div", { position: "absolute", left: ACTOR + i * colW + "px", top: 0, width: colW + "px", height: HEAD + "px", color: "#fff", font: "700 21px 'DejaVu Sans',Verdana,sans-serif", display: "flex", alignItems: "center", justifyContent: "center" }, c));
+lanes.forEach((l, i) => {
+  const top = HEAD + i * LANE;
+  el("div", { position: "absolute", left: ACTOR + "px", top: top + "px", width: W - ACTOR + "px", height: LANE + "px", background: l.bg });
+  el("div", { position: "absolute", left: 0, top: top + "px", width: ACTOR + "px", height: LANE + "px", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "0 8px" },
+    `<div style="color:#fff;font-weight:700;font-size:19px;line-height:1.2">${l.name}</div><div style="color:#9aa5bd;font-size:14px;margin-top:6px">${l.sub}</div>`);
+});
+const pos = boxes.map((b) => {
+  const x = ACTOR + b.col * colW + (colW - BW) / 2, y = HEAD + b.lane * LANE + (LANE - BH) / 2;
+  return { x, y, r: x + BW, b: y + BH, cx: x + BW / 2, cy: y + BH / 2 };
+});
+const svgNS = "http://www.w3.org/2000/svg";
+const svg = document.createElementNS(svgNS, "svg");
+svg.setAttribute("width", W); svg.setAttribute("height", H);
+Object.assign(svg.style, { position: "absolute", left: 0, top: 0 });
+map.appendChild(svg);
+const path = (d) => { const p = document.createElementNS(svgNS, "path"); p.setAttribute("d", d); p.setAttribute("fill", "none"); p.setAttribute("stroke", "#5f6778"); p.setAttribute("stroke-width", "2.2"); p.setAttribute("stroke-dasharray", "8 5"); svg.appendChild(p); };
+const head = (x, y, dir) => { // open chevron
+  const p = document.createElementNS(svgNS, "path");
+  const d = dir === "right" ? `M${x - 10} ${y - 6} L${x} ${y} L${x - 10} ${y + 6}` : dir === "left" ? `M${x + 10} ${y - 6} L${x} ${y} L${x + 10} ${y + 6}` : `M${x - 6} ${y - 10} L${x} ${y} L${x + 6} ${y - 10}`;
+  p.setAttribute("d", d); p.setAttribute("fill", "none"); p.setAttribute("stroke", "#5f6778"); p.setAttribute("stroke-width", "2.2"); svg.appendChild(p);
+};
+for (const [f, t, s] of links) {
+  const a = pos[f], b = pos[t];
+  if (s === "elbow") {
+    const mx = b.x - 14;
+    path(`M${a.r} ${a.cy} H${mx} V${b.cy} H${b.x}`); head(b.x, b.cy, "right");
+  } else if (s === "down") {
+    path(`M${a.cx} ${a.b} V${b.y}`); head(b.cx, b.y, "down");
+  } else if (s === "downright") {
+    path(`M${a.cx} ${a.b} V${b.cy} H${b.x}`); head(b.x, b.cy, "right");
+  } else {
+    path(`M${a.cx} ${a.b} V${b.cy} H${b.r}`); head(b.r, b.cy, "left");
+  }
+}
+boxes.forEach((bx, i) => {
+  const p = pos[i];
+  el("div", { position: "absolute", left: p.x + "px", top: p.y + "px", width: BW + "px", height: BH + "px", background: "#fff", border: `2.5px solid ${bx.c}`, borderRadius: "9px",
+    display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "8px 12px", font: "14px/1.45 'DejaVu Sans',Verdana,sans-serif", color: "#1c2846", zIndex: 2 }, `<div>${bx.t}</div>`);
+});
+</script>
+</body>
+</html>
