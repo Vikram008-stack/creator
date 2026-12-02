@@ -8,7 +8,7 @@ import { parseManagerDecision } from "@/lib/email/manager-decision";
 import { scheduleJob } from "@/lib/jobs/schedule";
 import { getInvitation } from "@/lib/repo";
 import { processCreatorMessage } from "../negotiation/negotiation-service";
-import { applyManagerDecision, queueDecisionReceipt } from "../escalation/escalation-service";
+import { applyManagerDecision, queueDecisionReceipt, recordManagerDecision } from "../escalation/escalation-service";
 import { loadContext } from "../common";
 import { processApprovalReply } from "../approvals/approval-service";
 
@@ -187,6 +187,13 @@ export async function ingestInbound(db: Db, e: InboundEmail): Promise<string> {
         quarantine ? "QUARANTINED" : auto ? "IGNORED" : "PENDING", quarantine ? `${quarantine}${invitationId ? ` (claimed invitation ${inv?.externalInviteId})` : ""}` : null, auto, e.receivedAt,
       ],
     );
+    // A reply to an escalation from the wrong address is accounted for on the Manager decisions page.
+    if (quarantine && routeInfo?.kind === "manager" && routeInfo.escalationId && inv) {
+      await recordManagerDecision(q, {
+        escalationId: routeInfo.escalationId, invitationId: inv.id, managerEmail: inv.managerEmail, messageId: msg.rows[0].id, from, via: "EMAIL", replyText: latest, parsed: "UNAUTHORISED_SENDER",
+        out: { accepted: false, outcome: "NOT AUTHORISED", detail: `Reply came from ${from}, not the manager address in the roster (${inv.managerEmail}). Nothing was changed.` },
+      });
+    }
     await audit(q, {
       invitationId: quarantine ? null : invitationId, actorType: "WEBHOOK", action: quarantine ? "EMAIL_QUARANTINED" : auto ? "AUTO_REPLY_IGNORED" : routeInfo?.kind === "creator" ? "CREATOR_REPLIED" : "MANAGER_REPLIED",
       newValue: { from, subject: e.subject, via: routeInfo?.via ?? null }, reason: quarantine,
@@ -215,6 +222,7 @@ async function processManagerMessage(db: Db, escalationId: string, messageId: st
     const c = await loadContext(q, esc.invitation_id as string, true);
     const decision = parseManagerDecision(text);
     const out = await applyManagerDecision(q, c, esc, decision, { email: from, via: "EMAIL" }, messageId, now);
+    await recordManagerDecision(q, { escalationId, invitationId: c.inv.id, managerEmail: c.inv.managerEmail, messageId, from, via: "EMAIL", replyText: latestReply(text), parsed: decision.kind, out });
     await q.query("update email_messages set processing_status = 'PROCESSED' where id = $1", [messageId]);
     await queueDecisionReceipt(q, c, out, messageId);
     return `manager decision: ${out.outcome}`;

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, ChevronDown, FlaskConical, LayoutGrid, Leaf, Mail, Megaphone, Settings, ShieldAlert, Sparkles, Wallet, Columns3, Users } from "lucide-react";
+import { Activity, ChevronDown, FlaskConical, LayoutGrid, Leaf, Mail, Megaphone, Settings, ShieldAlert, Sparkles, Wallet, Columns3, Users, Gavel } from "lucide-react";
 
 const NAV = [
   { href: "/dashboard", label: "Overview", icon: LayoutGrid },
@@ -9,6 +9,7 @@ const NAV = [
   { href: "/board", label: "Deal board", icon: Columns3 },
   { href: "/creators", label: "Creator roster", icon: Users },
   { href: "/escalations", label: "Escalations", icon: ShieldAlert, badge: "escalations" },
+  { href: "/decisions", label: "Manager decisions", icon: Gavel },
   { href: "/campaigns", label: "Campaigns", icon: Megaphone, badge: "overdue" },
   { href: "/budgets", label: "Budget", icon: Wallet },
   { href: "/activity", label: "Activity", icon: Activity },

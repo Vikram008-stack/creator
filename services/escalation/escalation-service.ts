@@ -196,3 +196,19 @@ export async function queueDecisionReceipt(q: Queryable, c: InvitationContext, o
     subject: mail.subject, bodyText: mail.text, bodyHtml: mail.html, invitationId: c.inv.id, campaignId: c.inv.campaignId, uploadId: c.inv.uploadId,
   });
 }
+
+/**
+ * Keep a separate record of every manager answer on an escalation (accepted or not), so the
+ * Manager decisions page can account for each reply from the roster's manager address.
+ */
+export async function recordManagerDecision(
+  q: Queryable,
+  r: { escalationId: string; invitationId: string; managerEmail: string; messageId: string | null; from: string; via: "EMAIL" | "DASHBOARD"; replyText: string; parsed: string; out: DecisionOutcome },
+): Promise<void> {
+  const raised = (await q.query<{ created_at: Date }>("select created_at from escalations where id = $1", [r.escalationId])).rows[0]?.created_at ?? null;
+  await q.query(
+    `insert into manager_decisions (escalation_id, invitation_id, message_id, manager_email, from_email, via, reply_text, parsed, accepted, outcome, detail, escalation_raised_at)
+     values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+    [r.escalationId, r.invitationId, r.messageId, r.managerEmail.toLowerCase(), r.from.toLowerCase(), r.via, r.replyText.slice(0, 1000), r.parsed, r.out.accepted, r.out.outcome.slice(0, 200), r.out.detail.slice(0, 1000), raised],
+  );
+}

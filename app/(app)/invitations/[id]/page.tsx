@@ -4,6 +4,7 @@ import { ArrowDownLeft, ArrowUpRight, ShieldCheck } from "lucide-react";
 import { getDb } from "@/lib/db";
 import { requirePageSession, scopeOf } from "@/lib/auth/session";
 import { getInvitationDetail } from "@/services/dashboard/queries";
+import { decisionLabel, decisionTone, listManagerDecisions } from "@/services/dashboard/manager-decisions";
 import { formatINR, toPaiseOrNull } from "@/lib/money";
 import { fmtDate, fmtDateTime, humanize } from "@/lib/format";
 import { Avatar, KV, PageHeading, Panel, StatusBadge } from "@/components/ui/bits";
@@ -17,6 +18,7 @@ export default async function InvitationDetail({ params }: { params: Promise<{ i
   const scope = scopeOf(s);
   const db = await getDb();
   const d = await getInvitationDetail(db, scope, id);
+  const mgr = d ? await listManagerDecisions(db, scope, { invitationId: d.inv.id }) : [];
   if (!d) notFound();
   const i = d.inv;
   const canDecide = scope.admin || (d.raw.manager_email as string).toLowerCase() === scope.email;
@@ -77,6 +79,27 @@ export default async function InvitationDetail({ params }: { params: Promise<{ i
             </div>
           </Panel>
 
+          {mgr.length ? (
+            <Panel title="Manager decisions" count={mgr.length} subtitle="Answers on this invitation's escalation, by email from the roster manager or on the dashboard">
+              <div className="table-scroll">
+                <table>
+                  <thead><tr><th>Received</th><th>From</th><th>Via</th><th>Manager wrote</th><th>Read as</th><th>Result</th></tr></thead>
+                  <tbody>
+                    {mgr.map((m) => (
+                      <tr key={m.id}>
+                        <td className="tiny">{fmtDateTime(m.createdAt)}</td>
+                        <td className="tiny">{m.fromEmail}</td>
+                        <td className="tiny">{m.via === "EMAIL" ? "Email" : "Dashboard"}</td>
+                        <td className="tiny" style={{ whiteSpace: "normal", maxWidth: 240 }}>“{m.replyText.split("\n")[0].slice(0, 140)}”</td>
+                        <td className="tiny">{decisionLabel(m.parsed)}</td>
+                        <td><span className={`status ${decisionTone(m)}`}><span />{m.outcome}</span></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </Panel>
+          ) : null}
           <Panel title="Negotiation timeline" count={d.negotiations.length} subtitle="What the AI extracted, and what the rule engine decided">
             {d.negotiations.length === 0 ? <div className="empty-state"><p>No creator replies processed yet.</p></div> : (
               <div className="table-scroll"><table>

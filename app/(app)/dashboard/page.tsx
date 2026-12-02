@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import Link from "next/link";
-import { Activity, AlertTriangle, AtSign, BadgeIndianRupee, CircleCheck, Clock, Download, FileCheck2, Heart, MailPlus, Megaphone, MessageCircle, Play, Send, ShieldCheck, Sparkles, Upload, Users, Wallet } from "lucide-react";
+import { Activity, AlertTriangle, AtSign, Gavel, BadgeIndianRupee, CircleCheck, Clock, Download, FileCheck2, Heart, MailPlus, Megaphone, MessageCircle, Play, Send, ShieldCheck, Sparkles, Upload, Users, Wallet } from "lucide-react";
 import { replyUploadEnabled, testToolsEnabled } from "@/lib/env";
 import { getDb } from "@/lib/db";
 import { requirePageSession, scopeOf } from "@/lib/auth/session";
@@ -9,6 +9,7 @@ import { getOverview, listCampaigns } from "@/services/dashboard/queries";
 import { formatINR } from "@/lib/money";
 import { PageHeading, Panel, StatCard } from "@/components/ui/bits";
 import { ResetButton } from "@/components/settings/ResetButton";
+import { listManagerDecisions } from "@/services/dashboard/manager-decisions";
 import { BudgetChart, DeliverableChart, FunnelChart, StatusChart } from "@/components/charts/Charts";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +18,8 @@ export default async function DashboardPage() {
   const session = await requirePageSession();
   const scope = scopeOf(session);
   const db = await getDb();
-  const [o, campaigns] = await Promise.all([getOverview(db, scope), listCampaigns(db, scope)]);
+  const [o, campaigns, mgr] = await Promise.all([getOverview(db, scope), listCampaigns(db, scope), listManagerDecisions(db, scope)]);
+  const mgrByEmail = mgr.filter((m) => m.via === "EMAIL").length;
   const hasSpotlight = fs.existsSync(path.join(process.cwd(), "public", "creator-spotlight.png"));
   const hour = Number(new Date().toLocaleString("en-IN", { hour: "numeric", hour12: false, timeZone: "Asia/Kolkata" }));
   const greet = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
@@ -125,6 +127,7 @@ export default async function DashboardPage() {
         <StatCard label="Confirmed deals" value={String(o.kpis.confirmed).padStart(2, "0")} icon={<CircleCheck size={15} />} tone="green" footer={<>Clear yes to a specific fee</>} />
         <StatCard label="Pending replies" value={String(o.kpis.pendingReplies).padStart(2, "0")} icon={<Clock size={15} />} tone="orange" footer={<>Still in the outreach window</>} />
         <StatCard label="Escalations" value={String(o.kpis.escalations).padStart(2, "0")} icon={<AlertTriangle size={15} />} tone="orange" footer={<>Terms that need your decision</>} />
+        <StatCard label="Manager decisions" value={String(mgr.filter((m) => m.accepted).length).padStart(2, "0")} icon={<Gavel size={15} />} tone="pink" footer={<><Link href="/decisions">{mgrByEmail} by email from the roster manager →</Link></>} />
         <StatCard label="Approved budget" value={formatINR(o.budget.maxApprovedBudget)} icon={<Wallet size={15} />} footer={<>Sum of approved maxima</>} />
         <StatCard label="Confirmed spend" value={formatINR(o.budget.confirmedSpend)} icon={<BadgeIndianRupee size={15} />} tone="pink" footer={<>Savings {formatINR(o.budget.confirmedSavings)} vs maximum</>} />
         <StatCard

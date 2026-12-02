@@ -92,7 +92,7 @@ test("sample roster + sample creator replies via the upload pop-ups create escal
 
 test("every main page renders", async ({ page }) => {
   await signIn(page);
-  for (const [path, text] of [["/campaigns", "Every campaign, accounted for"], ["/budgets", "Every rupee within limits"], ["/campaigns?view=deliverables", "Every campaign, accounted for"], ["/invitations", "Invitations and negotiations"], ["/board", "Where every deal stands"], ["/creators", "Every creator you work with"], ["/activity", "Everything that happened"], ["/settings", "Workspace settings"], ["/test-lab", "Test lab"]] as const) {
+  for (const [path, text] of [["/decisions", "Every answer the manager gave"], ["/campaigns", "Every campaign, accounted for"], ["/budgets", "Every rupee within limits"], ["/campaigns?view=deliverables", "Every campaign, accounted for"], ["/invitations", "Invitations and negotiations"], ["/board", "Where every deal stands"], ["/creators", "Every creator you work with"], ["/activity", "Everything that happened"], ["/settings", "Workspace settings"], ["/test-lab", "Test lab"]] as const) {
     await page.goto(path);
     await expect(page.getByRole("heading", { name: new RegExp(text) })).toBeVisible();
   }

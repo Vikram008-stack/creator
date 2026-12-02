@@ -7,7 +7,7 @@ import { getSupabaseAdmin } from "@/lib/supabase/admin";
 const DATA_TABLES = [
   "uploads", "campaigns", "creators", "invitations", "email_messages", "email_outbox", "negotiations", "escalations",
   "deliverables", "deliverable_evidence", "scheduled_jobs", "webhook_events", "campaign_summaries", "pending_decisions",
-  "approval_batches", "audit_logs",
+  "approval_batches", "manager_decisions", "audit_logs",
 ];
 
 export interface ResetResult {

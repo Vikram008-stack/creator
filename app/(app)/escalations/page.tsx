@@ -12,6 +12,7 @@ import { ApprovalPanel, type ApprovalRow } from "@/components/approvals/Approval
 import { listDecisions, type PendingDecisionView } from "@/services/approvals/approval-service";
 import { approvalRequired } from "@/lib/settings";
 import { classificationLabel } from "@/lib/email/approval";
+import { decisionLabel, decisionTone, listManagerDecisions } from "@/services/dashboard/manager-decisions";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,8 @@ export default async function EscalationsPage({ searchParams }: { searchParams: 
   const s = await requirePageSession();
   const scope = scopeOf(s);
   const db = await getDb();
-  const [rows, decisions, gate] = await Promise.all([listEscalations(db, scope), listDecisions(db, scope), approvalRequired(db)]);
+  const [rows, decisions, gate, mgr] = await Promise.all([listEscalations(db, scope), listDecisions(db, scope), approvalRequired(db), listManagerDecisions(db, scope)]);
+  const mgrFor = (escId: string) => mgr.filter((m) => m.escalationId === escId); // newest first
   const q = (sp.q ?? "").trim().toLowerCase();
   const match = (...vals: Array<unknown>) => !q || vals.some((v) => String(v ?? "").toLowerCase().includes(q));
 
@@ -60,7 +62,7 @@ export default async function EscalationsPage({ searchParams }: { searchParams: 
         <thead>
           <tr>
             <th>Invite</th><th>Creator</th><th>Campaign</th><th>Type</th><th>Requested terms</th><th>Standard</th><th>Maximum</th><th>Offered</th><th>Requested</th>
-            <th>{resolved ? "Outcome" : "Status"}</th><th>Deal</th><th>Raised</th><th />
+            <th>{resolved ? "Outcome" : "Status"}</th><th>Manager reply</th><th>Deal</th><th>Raised</th><th />
           </tr>
         </thead>
         <tbody>
@@ -89,6 +91,18 @@ export default async function EscalationsPage({ searchParams }: { searchParams: 
                     <span />{humanize(e.status as string)}
                   </span>
                   {resolved && e.approved_terms ? <span className="max-fee">{e.approved_terms as string}</span> : null}
+                </td>
+                <td className="tiny" style={{ whiteSpace: "normal", minWidth: 150 }}>
+                  {(() => {
+                    const last = mgrFor(e.id as string)[0];
+                    if (!last) return <span className="muted">No reply yet</span>;
+                    return (
+                      <Link href="/decisions" className="row-link">
+                        <span className={`status ${decisionTone(last)}`}><span />{decisionLabel(last.parsed)}</span>
+                        <span className="max-fee">{last.via === "EMAIL" ? `by email · ${last.fromEmail}` : "on dashboard"} · {fmtDateTime(last.createdAt)}</span>
+                      </Link>
+                    );
+                  })()}
                 </td>
                 <td><StatusBadge status={e.invitation_status as string} /></td>
                 <td className="tiny">{fmtDateTime(e.created_at as Date)}</td>
@@ -123,6 +137,17 @@ export default async function EscalationsPage({ searchParams }: { searchParams: 
             {e.fee_exceeds_max ? <div className="notice bad" style={{ marginTop: 10 }}>Budget flag: requested fee is above the approved maximum. It cannot be approved.</div> : null}
             <div className="section-label">Original creator message</div>
             <div className="email-message inbound" style={{ borderRadius: 6 }}><pre>{(e.evidence as string) ?? ""}</pre></div>
+            {mgrFor(e.id as string).length ? (
+              <>
+                <div className="section-label">Manager replies ({mgrFor(e.id as string).length}) · <Link href="/decisions">all manager decisions</Link></div>
+                {mgrFor(e.id as string).map((m) => (
+                  <div key={m.id} className="notice info" style={{ marginBottom: 6 }}>
+                    <b>{decisionLabel(m.parsed)}</b> · {m.via === "EMAIL" ? `email from ${m.fromEmail}` : "dashboard"} · {fmtDateTime(m.createdAt)} · {m.outcome}
+                    <div className="tiny muted">“{m.replyText.split("\n")[0].slice(0, 160)}”</div>
+                  </div>
+                ))}
+              </>
+            ) : null}
             {e.manager_response ? <><div className="section-label">Manager response</div><div className="notice info">{e.manager_response as string} {e.resolved_by ? `· ${e.resolved_by}` : ""}</div></> : null}
           </div>
           <div>
