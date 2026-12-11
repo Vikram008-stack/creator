@@ -1,4 +1,5 @@
 import { api } from "@/lib/http";
+import { allowSharedCreatorEmails } from "@/lib/settings";
 import { HttpError } from "@/lib/auth/api";
 import { validateWorkbookFile } from "@/lib/validation/validate";
 import { todayIST, now as clockNow } from "@/lib/clock";
@@ -19,6 +20,7 @@ export const POST = api(
     const suppressed = (await db.query("select email from suppression_list")).rows;
     const r = await validateWorkbookFile(file.name || "upload.xlsx", data, {
       today: todayIST(await clockNow(db)),
+      allowSharedEmails: await allowSharedCreatorEmails(db),
       existingCreatorsById: new Map(creators.map((c) => [c.external_creator_id as string, { email: c.email as string, doNotContact: !!c.do_not_contact }])),
       existingCreatorsByEmail: new Map(creators.map((c) => [c.email as string, c.external_creator_id as string])),
       existingInviteIds: new Set(invites.map((i) => i.external_invite_id as string)),

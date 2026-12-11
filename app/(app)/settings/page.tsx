@@ -6,6 +6,8 @@ import { KV, PageHeading, Panel } from "@/components/ui/bits";
 import { TimingForm } from "@/components/ui/actions";
 import { GmailCard } from "@/components/settings/GmailCard";
 import { ApprovalToggle } from "@/components/settings/ApprovalToggle";
+import { SharedEmailToggle } from "@/components/settings/SharedEmailToggle";
+import { allowSharedCreatorEmails } from "@/lib/settings";
 import { ResetData } from "@/components/settings/ResetData";
 import { connectedAccount } from "@/lib/google/gmail";
 
@@ -19,6 +21,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const scope = scopeOf(s);
   const db = await getDb();
   const settings = await getSettings(db);
+  const sharedEmails = await allowSharedCreatorEmails(db);
   const h = integrationHealth();
   const gmailAcct = h.emailChannel === "gmail" ? await connectedAccount(db).catch(() => null) : null;
   return (
@@ -42,6 +45,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <p className="field-hint">{h.mode === "test" ? "Creator emails use the mock provider and never leave the system. Switch with APP_MODE=live in the deployment environment once Resend, Supabase and the allow-list are configured." : `Live: emails are sent through ${h.emailChannel === "gmail" ? "Gmail" : "Resend"}, restricted to EMAIL_ALLOWLIST (use * to allow all).`}</p>
             {h.mode === "test" && settings.clockOffsetMinutes ? <div className="notice warn">Test clock is {settings.clockOffsetMinutes} minutes ahead of real time.</div> : null}
           </div>
+        </Panel>
+        <Panel title="Creator emails" subtitle="Testing with one inbox">
+          <SharedEmailToggle on={sharedEmails} canEdit={scope.admin} />
         </Panel>
         <Panel title="Manager approval" subtitle="Hold decisions until the manager approves them">
           <ApprovalToggle on={settings.approvalRequired} canEdit={scope.admin} />

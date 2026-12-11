@@ -36,6 +36,8 @@ export interface ValidationContext {
   existingCreatorsById?: Map<string, { email: string; doNotContact: boolean }>;
   /** Stored roster: lower email -> external creator id. */
   existingCreatorsByEmail?: Map<string, string>;
+  /** Settings → "Allow the same email for several creators": duplicates become a warning. */
+  allowSharedEmails?: boolean;
   /** Invite IDs that already exist in the system. */
   existingInviteIds?: Set<string>;
   /** Suppressed (opted-out) emails, lower-case. */
@@ -119,16 +121,19 @@ export function validateRead(read: ReadResult, ctx: ValidationContext): Validati
         const existing = ctx.existingCreatorsById?.get(id);
         if (existing && email && isValidEmail(email) && existing.email !== email.toLowerCase()) {
           const owner = ctx.existingCreatorsByEmail?.get(email.toLowerCase());
-          if (owner && owner !== id) E(S, row, "email", "REFERENTIAL_INTEGRITY", `Email ${email} already belongs to stored creator ${owner}.`, 24);
+          if (owner && owner !== id && !ctx.allowSharedEmails) E(S, row, "email", "REFERENTIAL_INTEGRITY", `Email ${email} already belongs to stored creator ${owner}.`, 24);
         }
       }
       if (email && isValidEmail(email)) {
         const lower = email.toLowerCase();
         const prev = seenEmail.get(lower);
-        if (prev && prev.id !== id) E(S, row, "email", "DUPLICATE_CREATOR_EMAIL", `Email ${email} is also used by creator ${prev.id} (row ${prev.row}).`, 20);
+        if (prev && prev.id !== id) {
+          if (ctx.allowSharedEmails) warnings.push({ sheet: S, row, field: "email", error_code: "SHARED_CREATOR_EMAIL", message: `Email ${email} is also used by creator ${prev.id} (row ${prev.row}). Allowed by the setting "same email for several creators".`, condition: 0 });
+          else E(S, row, "email", "DUPLICATE_CREATOR_EMAIL", `Email ${email} is also used by creator ${prev.id} (row ${prev.row}).`, 20);
+        }
         else if (!prev) seenEmail.set(lower, { id, row });
         const owner = ctx.existingCreatorsByEmail?.get(lower);
-        if (owner && id && owner !== id) E(S, row, "email", "REFERENTIAL_INTEGRITY", `Email ${email} belongs to a different stored creator (${owner}).`, 24);
+        if (owner && id && owner !== id && !ctx.allowSharedEmails) E(S, row, "email", "REFERENTIAL_INTEGRITY", `Email ${email} belongs to a different stored creator (${owner}).`, 24);
       }
 
       const ok = errors.length === before;

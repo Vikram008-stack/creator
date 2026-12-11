@@ -39,3 +39,13 @@ export async function approvalRequired(q: Queryable): Promise<boolean> {
 export async function setApprovalRequired(q: Queryable, on: boolean): Promise<void> {
   await q.query("update app_settings set approval_required = $1, updated_at = now() where id = 1", [on]);
 }
+
+/** Settings → "Allow the same email for several creators" (testing with one inbox). Off by default. */
+export async function allowSharedCreatorEmails(q: Queryable): Promise<boolean> {
+  const r = await q.query<{ allow_shared_creator_emails: boolean }>("select allow_shared_creator_emails from app_settings where id = 1");
+  return r.rows[0]?.allow_shared_creator_emails === true;
+}
+
+export async function setAllowSharedCreatorEmails(q: Queryable, on: boolean): Promise<void> {
+  await q.query("update app_settings set allow_shared_creator_emails = $1, updated_at = now() where id = 1", [on]);
+}

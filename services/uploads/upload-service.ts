@@ -15,6 +15,7 @@ import { enqueueEmail } from "@/lib/jobs/enqueue";
 import { scheduleJob } from "@/lib/jobs/schedule";
 import { planDeliverables } from "@/lib/gemini";
 import { getSupabaseAdmin } from "@/lib/supabase/admin";
+import { allowSharedCreatorEmails } from "@/lib/settings";
 import { dashboardUrl } from "../common";
 import { getInvitation, updateInvitation } from "@/lib/repo";
 
@@ -56,6 +57,7 @@ async function validationContext(q: Queryable, today: string) {
   const suppressed = (await q.query("select email from suppression_list")).rows;
   return {
     today,
+    allowSharedEmails: await allowSharedCreatorEmails(q),
     existingCreatorsById: new Map(creators.map((c) => [c.external_creator_id as string, { email: c.email as string, doNotContact: !!c.do_not_contact }])),
     existingCreatorsByEmail: new Map(creators.map((c) => [c.email as string, c.external_creator_id as string])),
     existingInviteIds: new Set(invites.map((i) => i.external_invite_id as string)),
