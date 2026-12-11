@@ -7,7 +7,6 @@ import { listEscalations } from "@/services/dashboard/queries";
 import { formatINR, toPaise, toPaiseOrNull } from "@/lib/money";
 import { fmtDateTime, humanize } from "@/lib/format";
 import { Avatar, Empty, PageHeading, Panel, StatusBadge } from "@/components/ui/bits";
-import { EscalationDecision } from "@/components/ui/actions";
 import { ApprovalPanel, type ApprovalRow } from "@/components/approvals/ApprovalPanel";
 import { listDecisions, type PendingDecisionView } from "@/services/approvals/approval-service";
 import { approvalRequired } from "@/lib/settings";
@@ -29,6 +28,13 @@ export default async function EscalationsPage({ searchParams }: { searchParams: 
   const db = await getDb();
   const [rows, decisions, gate, mgr] = await Promise.all([listEscalations(db, scope), listDecisions(db, scope), approvalRequired(db), listManagerDecisions(db, scope)]);
   const evaluation = sp.view === "approvals" || (!sp.view && decisions.pending.length) ? await evaluateReview(db, scope) : null;
+  const mailStatus = (e: (typeof rows)[number]) => {
+    const st = e.mail_status as string | null;
+    if (st === "ACCEPTED") return <span className="status status-confirmed"><span />Mail sent to manager<span className="max-fee">{e.mail_to as string} · {fmtDateTime(e.mail_sent_at as Date)}</span></span>;
+    if (st === "PENDING" || st === "SENDING") return <span className="status status-awaiting-reply"><span />Sending to manager…</span>;
+    if (st === "FAILED" || st === "BLOCKED") return <span className="status status-declined"><span />Mail not sent<span className="max-fee">{String(e.mail_error ?? "").slice(0, 80)}</span></span>;
+    return <span className="muted">No mail</span>;
+  };
   const mgrFor = (escId: string) => mgr.filter((m) => m.escalationId === escId); // newest first
   const q = (sp.q ?? "").trim().toLowerCase();
   const match = (...vals: Array<unknown>) => !q || vals.some((v) => String(v ?? "").toLowerCase().includes(q));
@@ -43,7 +49,7 @@ export default async function EscalationsPage({ searchParams }: { searchParams: 
   const filtered = rows.filter((e) => match(e.external_invite_id, e.creator_name, e.creator_email, e.campaign_name, e.reason, ...((e.requested_terms as string[]) ?? [])));
   const open = filtered.filter((e) => OPEN.includes(e.status as string));
   const closed = filtered.filter((e) => !OPEN.includes(e.status as string));
-  const showApprovals = gate || decisions.pending.length > 0 || decisions.recent.length > 0;
+  const showApprovals = gate || decisions.pending.length > 0;
   const focusRow = sp.focus ? rows.find((e) => e.id === sp.focus) : undefined;
   const view: View =
     sp.view === "resolved" ? "resolved"
@@ -65,7 +71,7 @@ export default async function EscalationsPage({ searchParams }: { searchParams: 
         <thead>
           <tr>
             <th>Invite</th><th>Creator</th><th>Campaign</th><th>Type</th><th>Requested terms</th><th>Standard</th><th>Maximum</th><th>Offered</th><th>Requested</th>
-            <th>{resolved ? "Outcome" : "Status"}</th><th>Manager reply</th><th>Deal</th><th>Raised</th><th />
+            <th>{resolved ? "Outcome" : "Status"}</th><th>Mail to manager</th><th>Manager reply</th><th>Deal</th><th>Raised</th><th />
           </tr>
         </thead>
         <tbody>
@@ -95,6 +101,7 @@ export default async function EscalationsPage({ searchParams }: { searchParams: 
                   </span>
                   {resolved && e.approved_terms ? <span className="max-fee">{e.approved_terms as string}</span> : null}
                 </td>
+                <td className="tiny" style={{ whiteSpace: "normal", minWidth: 150 }}>{mailStatus(e)}</td>
                 <td className="tiny" style={{ whiteSpace: "normal", minWidth: 150 }}>
                   {(() => {
                     const last = mgrFor(e.id as string)[0];
@@ -110,8 +117,8 @@ export default async function EscalationsPage({ searchParams }: { searchParams: 
                 <td><StatusBadge status={e.invitation_status as string} /></td>
                 <td className="tiny">{fmtDateTime(e.created_at as Date)}</td>
                 <td>
-                  <Link className={`button ${resolved ? "ghost" : "primary"} small`} href={qs({ focus: e.id as string })} scroll={false}>
-                    {resolved ? "View" : "Decide"}
+                  <Link className="button ghost small" href={qs({ focus: e.id as string })} scroll={false}>
+                    View
                   </Link>
                 </td>
               </tr>
@@ -154,11 +161,14 @@ export default async function EscalationsPage({ searchParams }: { searchParams: 
             {e.manager_response ? <><div className="section-label">Manager response</div><div className="notice info">{e.manager_response as string} {e.resolved_by ? `· ${e.resolved_by}` : ""}</div></> : null}
           </div>
           <div>
-            <div className="section-label" style={{ marginTop: 0 }}>Decision</div>
+            <div className="section-label" style={{ marginTop: 0 }}>Mail to manager</div>
+            <div style={{ marginBottom: 10 }}>{mailStatus(e)}</div>
+            <div className="section-label">Decision</div>
             {OPEN.includes(e.status as string) ? (
-              <EscalationDecision escalationId={e.id as string} maxFee={formatINR(max)} requestedTerms={(e.requested_terms as string[]) ?? []} canDecide={scope.admin || (e.manager_email as string).toLowerCase() === scope.email} />
+              <div className="notice info">
+                Waiting for the manager&apos;s reply. The manager ({e.manager_email as string}) answers by replying <b>YES</b> (approve what the creator asked for, capped at {formatINR(max)}) or <b>NO</b> to the ESCALATION email. The reply is applied here automatically.
+              </div>
             ) : <div className="closed-notice">Resolved: {humanize(e.status as string)}{e.approved_terms ? ` · approved terms: ${e.approved_terms}` : ""}</div>}
-            <p className="field-hint">The ESCALATION email went to the manager address in the roster. A reply of YES or NO from that address is applied here automatically.</p>
           </div>
         </div>
       </section>

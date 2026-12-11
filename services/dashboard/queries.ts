@@ -180,8 +180,10 @@ export async function getInvitationDetail(db: Db, s: Scope, id: string) {
 export async function listEscalations(db: Db, s: Scope) {
   const rows = (await db.query(
     `select e.*, i.external_invite_id, i.id as invitation_id, i.status as invitation_status, i.standard_fee_snapshot, i.max_fee_snapshot, i.current_offer, i.manager_email,
-       c.name as creator_name, c.email as creator_email, cp.campaign_name
+       c.name as creator_name, c.email as creator_email, cp.campaign_name,
+       mo.status as mail_status, mo.sent_at as mail_sent_at, mo.recipient as mail_to, mo.last_error as mail_error
      from escalations e join invitations i on i.id = e.invitation_id join creators c on c.id = i.creator_id join campaigns cp on cp.id = i.campaign_id
+     left join lateral (select o.status, o.sent_at, o.recipient, o.last_error from email_outbox o where o.escalation_id = e.id and o.message_type = 'ESCALATION' order by o.created_at desc limit 1) mo on true
      where ${VIS} order by case when e.status in ('PENDING','CLARIFICATION_REQUESTED') then 0 else 1 end, e.created_at desc`,
     p(s),
   )).rows;

@@ -57,11 +57,14 @@ test("valid upload launches outreach; demo replies flow to the board, escalation
   await page.goto("/escalations?view=open");
   const row = page.locator("tr").filter({ hasText: "INV-005" });
   await expect(row.getByText("Sara Khan")).toBeVisible();
-  await row.getByRole("link", { name: "Decide" }).click();
-  await expect(page.getByText("Creator asked for:")).toBeVisible();
-  await page.getByRole("button", { name: /Yes, approve/ }).click();
-  await page.getByRole("button", { name: "Confirm" }).click();
-  await expect(page.getByText(/Resolved: Approved/)).toBeVisible();
+  await expect(row.getByText(/Mail sent to manager|Sending to manager/)).toBeVisible();
+  await row.getByRole("link", { name: "View" }).click();
+  await expect(page.getByText(/Waiting for the manager.s reply/)).toBeVisible();
+  // The manager decides only by replying to the ESCALATION email: YES.
+  const escId = (await (await page.request.get("/api/escalations")).json()).escalations.find((e: { external_invite_id: string }) => e.external_invite_id === "INV-005").id;
+  await page.request.post("/api/test/simulate-reply", { data: { escalationId: escId, text: "YES" } });
+  await page.goto("/escalations?view=resolved");
+  await expect(page.locator("tr").filter({ hasText: "INV-005" }).getByText(/Approved/).first()).toBeVisible();
 
   // Move the test clock past the deadline: everything is accounted for and one summary exists.
   await page.request.post("/api/test/clock", { data: { action: "advance", minutes: 61 } });
