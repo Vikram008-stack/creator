@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { MailPlus, Search, X } from "lucide-react";
 import { replyUploadEnabled, testToolsEnabled } from "@/lib/env";
@@ -30,9 +31,16 @@ export default async function EscalationsPage({ searchParams }: { searchParams: 
   const evaluation = sp.view === "approvals" || (!sp.view && decisions.pending.length) ? await evaluateReview(db, scope) : null;
   const mailStatus = (e: (typeof rows)[number]) => {
     const st = e.mail_status as string | null;
-    if (st === "ACCEPTED") return <span className="status status-confirmed"><span />Mail sent to manager<span className="max-fee">{e.mail_to as string} · {fmtDateTime(e.mail_sent_at as Date)}</span></span>;
-    if (st === "PENDING" || st === "SENDING") return <span className="status status-awaiting-reply"><span />Sending to manager…</span>;
-    if (st === "FAILED" || st === "BLOCKED") return <span className="status status-declined"><span />Mail not sent<span className="max-fee">{String(e.mail_error ?? "").slice(0, 80)}</span></span>;
+    // Pill on top, details on their own line underneath (never inside the pill, so nothing overflows).
+    const cell = (pill: ReactNode, sub?: string) => (
+      <div className="mail-cell">
+        {pill}
+        {sub ? <small>{sub}</small> : null}
+      </div>
+    );
+    if (st === "ACCEPTED") return cell(<span className="status status-confirmed"><span />Mail sent</span>, `${e.mail_to as string} · ${fmtDateTime(e.mail_sent_at as Date)}`);
+    if (st === "PENDING" || st === "SENDING") return cell(<span className="status status-awaiting-reply"><span />Sending…</span>, e.mail_to as string);
+    if (st === "FAILED" || st === "BLOCKED") return cell(<span className="status status-declined"><span />Not sent</span>, String(e.mail_error ?? "").slice(0, 80));
     return <span className="muted">No mail</span>;
   };
   const mgrFor = (escId: string) => mgr.filter((m) => m.escalationId === escId); // newest first
@@ -107,9 +115,9 @@ export default async function EscalationsPage({ searchParams }: { searchParams: 
                     const last = mgrFor(e.id as string)[0];
                     if (!last) return <span className="muted">No reply yet</span>;
                     return (
-                      <Link href="/decisions" className="row-link">
+                      <Link href="/decisions" className="row-link mail-cell">
                         <span className={`status ${decisionTone(last)}`}><span />{decisionLabel(last.parsed)}</span>
-                        <span className="max-fee">{last.via === "EMAIL" ? `by email · ${last.fromEmail}` : "on dashboard"} · {fmtDateTime(last.createdAt)}</span>
+                        <small>{last.via === "EMAIL" ? `by email · ${last.fromEmail}` : "on dashboard"} · {fmtDateTime(last.createdAt)}</small>
                       </Link>
                     );
                   })()}

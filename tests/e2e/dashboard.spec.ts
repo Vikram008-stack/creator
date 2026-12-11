@@ -57,7 +57,7 @@ test("valid upload launches outreach; demo replies flow to the board, escalation
   await page.goto("/escalations?view=open");
   const row = page.locator("tr").filter({ hasText: "INV-005" });
   await expect(row.getByText("Sara Khan")).toBeVisible();
-  await expect(row.getByText(/Mail sent to manager|Sending to manager/)).toBeVisible();
+  await expect(row.getByText(/Mail sent|Sending/)).toBeVisible();
   await row.getByRole("link", { name: "View" }).click();
   await expect(page.getByText(/Waiting for the manager.s reply/)).toBeVisible();
   // The manager decides only by replying to the ESCALATION email: YES.

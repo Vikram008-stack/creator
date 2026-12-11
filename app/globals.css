@@ -113,3 +113,5 @@ th.status-cell{background:#faf8fb}
 .eval-check.bad{border-color:#f3d5d0;background:#fff4f2;color:#a0574c}
 .eval-check b{display:block;font-size:11px;color:#3c2a44}
 .eval-check small{display:block;font-size:10px;color:#7a6584;margin-top:2px;line-height:1.4}
+.mail-cell{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.mail-cell small{font-size:9px;color:#9980a3;line-height:1.35;white-space:normal;word-break:break-word;max-width:190px}
