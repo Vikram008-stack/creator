@@ -14,26 +14,38 @@ import { emailAllowlist, fromAddress, inboundDomain, isTestMode } from "@/lib/en
 const MAX_SEND_ATTEMPTS = 5;
 const LEASE_MINUTES = 3;
 
-/** Claim and send queued emails. Status is re-checked immediately before each send. */
-export async function drainOutbox(db: Db, limit = 20): Promise<{ sent: number; failed: number; cancelled: number }> {
-  const t = await clockNow(db);
-  const claimed = await db.tx(async (q) =>
-    (
-      await q.query(
-        `update email_outbox set status = 'SENDING', attempts = attempts + 1, locked_until = $1
-         where id in (
-           select id from email_outbox
-           where (status = 'PENDING' and (next_attempt_at is null or next_attempt_at <= $2)) or (status = 'SENDING' and locked_until < $2)
-           order by created_at limit $3 for update skip locked)
-         returning *`,
-        [addMinutes(t, LEASE_MINUTES), t, limit],
-      )
-    ).rows,
-  );
+const BATCH = 6; // emails sent in parallel
+const TIME_BUDGET_MS = 35_000; // stay well inside the 60 s serverless limit
+
+/**
+ * Claim and send queued emails in small parallel batches. Only a batch that is about to be sent is
+ * claimed, and no new batch starts after the time budget, so a request ending never strands a
+ * claimed email for the whole lease. Status is re-checked immediately before each send.
+ */
+export async function drainOutbox(db: Db, limit = 60): Promise<{ sent: number; failed: number; cancelled: number }> {
+  const started = Date.now();
   const stats = { sent: 0, failed: 0, cancelled: 0 };
-  for (const row of claimed) {
-    const r = await sendOne(db, row);
-    stats[r] += 1;
+  let handled = 0;
+  while (handled < limit && Date.now() - started < TIME_BUDGET_MS) {
+    const t = await clockNow(db);
+    const claimed = await db.tx(async (q) =>
+      (
+        await q.query(
+          `update email_outbox set status = 'SENDING', attempts = attempts + 1, locked_until = $1
+           where id in (
+             select id from email_outbox
+             where (status = 'PENDING' and (next_attempt_at is null or next_attempt_at <= $2)) or (status = 'SENDING' and locked_until < $2)
+             order by created_at limit $3 for update skip locked)
+           returning *`,
+          [addMinutes(t, LEASE_MINUTES), t, Math.min(BATCH, limit - handled)],
+        )
+      ).rows,
+    );
+    if (!claimed.length) break;
+    handled += claimed.length;
+    // PGlite is a single connection; parallel sends only help against a real Postgres pool.
+    const results = db.kind === "pglite" ? await claimed.reduce<Promise<string[]>>(async (acc, row) => [...(await acc), await sendOne(db, row)], Promise.resolve([])) : await Promise.all(claimed.map((row) => sendOne(db, row)));
+    for (const r of results) stats[r as keyof typeof stats] += 1;
   }
   return stats;
 }
