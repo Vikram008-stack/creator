@@ -12,6 +12,8 @@ import { ApprovalPanel, type ApprovalRow } from "@/components/approvals/Approval
 import { listDecisions, type PendingDecisionView } from "@/services/approvals/approval-service";
 import { approvalRequired } from "@/lib/settings";
 import { classificationLabel } from "@/lib/email/approval";
+import { EvaluationPanel } from "@/components/approvals/EvaluationPanel";
+import { evaluateReview } from "@/services/approvals/evaluation";
 import { decisionLabel, decisionTone, listManagerDecisions } from "@/services/dashboard/manager-decisions";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +28,7 @@ export default async function EscalationsPage({ searchParams }: { searchParams: 
   const scope = scopeOf(s);
   const db = await getDb();
   const [rows, decisions, gate, mgr] = await Promise.all([listEscalations(db, scope), listDecisions(db, scope), approvalRequired(db), listManagerDecisions(db, scope)]);
+  const evaluation = sp.view === "approvals" || (!sp.view && decisions.pending.length) ? await evaluateReview(db, scope) : null;
   const mgrFor = (escId: string) => mgr.filter((m) => m.escalationId === escId); // newest first
   const q = (sp.q ?? "").trim().toLowerCase();
   const match = (...vals: Array<unknown>) => !q || vals.some((v) => String(v ?? "").toLowerCase().includes(q));
@@ -191,6 +194,7 @@ export default async function EscalationsPage({ searchParams }: { searchParams: 
         </span>
       </form>
 
+      {view === "approvals" && evaluation ? <EvaluationPanel ev={evaluation} /> : null}
       {view === "approvals" ? <ApprovalPanel pending={pending} recent={recent} /> : null}
 
       {view === "open" ? (

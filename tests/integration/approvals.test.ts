@@ -164,3 +164,24 @@ describe("approval reply parser", () => {
     expect(parseApprovalReply("APPROVE INV-2011", ids).understood).toBe(false); // no partial ID matches
   });
 });
+
+describe("evaluation of the replies under review", () => {
+  it("classifies the batch and all rubric checks pass", async () => {
+    const { evaluateReview } = await import("@/services/approvals/evaluation");
+    await setup();
+    await reply(db, "INV-001", "Yes, that works for me!");
+    await reply(db, "INV-002", "I can do it, but I need a 3-month exclusivity clause.");
+    await reply(db, "INV-003", "My rate is ₹20,000.");
+    await reply(db, "INV-004", "Thanks, but I'll pass on this one.");
+    await runAll(db);
+    const ev = await evaluateReview(db, { email: MANAGER, admin: true });
+    expect(ev.checks.filter((c) => !c.pass)).toEqual([]);
+    const labels = ev.breakdown.map((b) => b.label).join(" | ");
+    expect(labels).toMatch(/CONFIRM DEAL/);
+    expect(labels).toMatch(/COUNTEROFFER/);
+    expect(labels).toMatch(/DECLINE/);
+    expect(labels).toMatch(/ESCALATED/);
+    // Uploaded replies are reviewed on the dashboard: no approval email is scheduled for them.
+    expect(Number((await db.query("select count(*)::int as n from scheduled_jobs where job_type = 'APPROVAL_DIGEST'")).rows[0].n)).toBe(0);
+  });
+});

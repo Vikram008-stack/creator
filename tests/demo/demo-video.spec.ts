@@ -82,8 +82,7 @@ test("Glowleaf demo walkthrough", async ({ page }) => {
   await page.setInputFiles('input[aria-label="Choose replies workbook"]', "public/samples/glowleaf-sample-creator-replies.xlsx");
   await caption(page, "Step 2 · Creator replies come in", "Live: read from the manager's Gmail inbox · here: 15 sample replies through the same pipeline");
   await pause(page, 3200);
-  await page.getByRole("button", { name: /Deliver 15 replies/ }).click();
-  await page.getByText("All replies delivered.").waitFor({ timeout: 120_000 });
+  await page.getByText(/All 15 replies delivered/).waitFor({ timeout: 120_000 });
   await caption(page, "Gemini reads each reply · deterministic rules classify it", "Confirm · counteroffer at max (once) · clarify (once) · decline · opt-out · escalate. No fee above the maximum, ever");
   await scrollTo(page, 420);
   await pause(page, 2600);

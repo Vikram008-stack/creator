@@ -84,8 +84,7 @@ test("sample roster + sample creator replies via the upload pop-ups create escal
   await expect(page.getByText(/Outreach launched for 12 invitations/)).toBeVisible();
   await page.goto("/escalations?upload=replies");
   await page.setInputFiles('input[aria-label="Choose replies workbook"]', "public/samples/glowleaf-sample-creator-replies.xlsx");
-  await page.getByRole("button", { name: /Deliver 15 replies/ }).click();
-  await expect(page.getByText("All replies delivered.")).toBeVisible({ timeout: 90_000 });
+  await expect(page.getByText(/All 15 replies delivered/)).toBeVisible({ timeout: 90_000 });
   await page.goto("/escalations?view=open");
   for (const n of ["INV-102", "INV-103", "INV-104", "INV-105", "INV-106", "INV-107"]) await expect(page.locator("tr").filter({ hasText: n }).first()).toBeVisible();
 });

@@ -1,8 +1,8 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Info, Loader2, Send, Upload } from "lucide-react";
-import { EmailPreviews, type PreviewMail } from "@/components/approvals/EmailPreviews";
+import { AlertTriangle, CheckCircle2, Download, FileSpreadsheet, Info, Loader2, Upload } from "lucide-react";
+import type { PreviewMail } from "@/components/approvals/EmailPreviews";
 
 interface Row {
   row: number;
@@ -43,7 +43,6 @@ export function ReplyUpload() {
   const [drag, setDrag] = useState(false);
   const [parsed, setParsed] = useState<ParseResult | null>(null);
   const [results, setResults] = useState<Record<number, Outcome>>({});
-  const [digest, setDigest] = useState<string | null>(null);
   const [busy, setBusy] = useState<"parse" | "send" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -54,7 +53,6 @@ export function ReplyUpload() {
     setResults({});
     setError(null);
     setDone(false);
-    setDigest(null);
     if (!f) return;
     setBusy("parse");
     try {
@@ -64,18 +62,20 @@ export function ReplyUpload() {
       const j = await r.json();
       if (!r.ok) throw new Error(j.error ?? `HTTP ${r.status}`);
       setParsed(j as ParseResult);
+      setBusy(null);
+      // No extra click: every reply is delivered straight away. Review happens on the dashboard.
+      if ((j as ParseResult).rows.length) await processAll(j as ParseResult);
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setBusy(null);
+      setBusy((b) => (b === "parse" ? null : b));
     }
   }
 
-  async function processAll() {
-    if (!parsed) return;
+  async function processAll(list: ParseResult | null = parsed) {
+    if (!list) return;
     setBusy("send");
-    let held = 0;
-    for (const r of parsed.rows) {
+    for (const r of list.rows) {
       setResults((m) => ({ ...m, [r.row]: { text: "processing…" } }));
       try {
         const res = await fetch("/api/test/simulate-reply", {
@@ -85,19 +85,8 @@ export function ReplyUpload() {
         });
         const j = await res.json();
         setResults((m) => ({ ...m, [r.row]: res.ok ? { text: j.result as string, approval: j.approval as Approval | undefined } : { text: `error: ${j.error}` } }));
-        if (res.ok && j.approval) held += 1;
       } catch (e) {
         setResults((m) => ({ ...m, [r.row]: { text: `error: ${(e as Error).message}` } }));
-      }
-    }
-    if (held) {
-      // Manager approval is on: email the manager one list of every decision to approve.
-      try {
-        const res = await fetch("/api/approvals", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "send_digest" }) });
-        const j = await res.json();
-        setDigest(res.ok ? (j.managers?.length ? `Approval list emailed to ${j.managers.join(", ")}.` : "Approval list was already emailed.") : `Could not email the approval list: ${j.error}`);
-      } catch (e) {
-        setDigest(`Could not email the approval list: ${(e as Error).message}`);
       }
     }
     setBusy(null);
@@ -105,8 +94,15 @@ export function ReplyUpload() {
     router.refresh();
   }
 
-  const pill = (c: string) => (/CONFIRM/.test(c) ? "class-confirm" : /ESCALATE/.test(c) ? "class-escalate" : /DECLINE|OPT-OUT/.test(c) ? "class-decline" : "class-other");
-  const tone = (s: string | undefined) => (!s ? "" : /ESCALAT/.test(s) ? "status-escalated" : /CONFIRM/.test(s) ? "status-confirmed" : /DECLIN|OPT_OUT|quarantin|error/i.test(s) ? "status-declined" : "status-negotiating");
+  const short = (o: Outcome | undefined): { text: string; tone: string } | null => {
+    if (!o) return null;
+    if (o.text === "processing…") return { text: "Delivering…", tone: "status-awaiting-reply" };
+    if (/^error/i.test(o.text)) return { text: o.text, tone: "status-declined" };
+    if (/quarantin/i.test(o.text)) return { text: "Held aside: not the invited creator", tone: "status-declined" };
+    if (o.approval) return { text: "Received · awaiting your review", tone: "status-negotiating" };
+    if (/ESCALAT/.test(o.text)) return { text: "Received · escalated to the manager", tone: "status-escalated" };
+    return { text: "Received", tone: "status-confirmed" };
+  };
 
   return (
     <div className="stack">
@@ -185,10 +181,9 @@ export function ReplyUpload() {
             <h3>
               Replies to deliver <span className="count-badge">{parsed.rows.length}</span>
             </h3>
-            <button className="button primary small" onClick={processAll} disabled={busy !== null || done}>
-              {busy === "send" ? <Loader2 size={13} className="animate-spin" /> : <Send size={13} />}
-              {done ? "Delivered" : busy === "send" ? "Delivering…" : `Deliver ${parsed.rows.length} replies`}
-            </button>
+            <span className="tiny muted">
+              {busy === "send" ? <><Loader2 size={13} className="animate-spin" /> Delivering {Object.values(results).filter((o) => o.text !== "processing…").length}/{parsed.rows.length}…</> : done ? "All delivered" : ""}
+            </span>
           </div>
           <div className="table-scroll">
             <table>
@@ -210,20 +205,8 @@ export function ReplyUpload() {
                     <td>{r.creatorName}</td>
                     <td style={{ whiteSpace: "normal", minWidth: 260 }}>{r.text}</td>
                     <td>{r.fromEmail ?? "creator"}</td>
-                    <td style={{ whiteSpace: "normal", minWidth: 300 }}>
-                      {results[r.row]?.approval ? (
-                        <div>
-                          <span className={`class-pill ${pill(results[r.row].approval!.classification)}`}>{results[r.row].approval!.classification}</span>
-                          <p className="approval-reason" style={{ marginTop: 6 }}>
-                            <b>Reason:</b> {results[r.row].approval!.reason} <span className="muted">({results[r.row].approval!.rule} · {results[r.row].approval!.from} → {results[r.row].approval!.to})</span>
-                          </p>
-                          <EmailPreviews previews={results[r.row].approval!.previews} />
-                        </div>
-                      ) : results[r.row] ? (
-                        <span className={`status ${tone(results[r.row].text)}`}>{results[r.row].text}</span>
-                      ) : (
-                        <span className="muted tiny">waiting</span>
-                      )}
+                    <td style={{ whiteSpace: "normal" }}>
+                      {short(results[r.row]) ? <span className={`status ${short(results[r.row])!.tone}`}><span />{short(results[r.row])!.text}</span> : <span className="muted tiny">waiting</span>}
                     </td>
                   </tr>
                 ))}
@@ -236,15 +219,9 @@ export function ReplyUpload() {
         <div className="validation-success" role="status">
           <CheckCircle2 size={20} />
           <div>
-            <b>All replies delivered.</b>
-            {digest ? (
-              <p>
-                Nothing was sent to creators. {digest} Approve by replying to that email (APPROVE ALL / APPROVE INV-… / REJECT INV-…) or with the buttons under “Decisions awaiting
-                your approval” on the Escalations page.
-              </p>
-            ) : (
-              <p>Escalations appear on the Escalations page; confirmations and declines on the Deal board.</p>
-            )}
+            <b>All {parsed?.rows.length ?? 0} replies delivered. Nothing has been sent to any creator.</b>
+            <p>Each reply has been classified with a reason. Review the evaluation and approve on the dashboard; escalations have gone to the manager&apos;s email.</p>
+            <a className="button primary small" href="/escalations?view=approvals" style={{ marginTop: 8 }}>Review on dashboard →</a>
           </div>
         </div>
       ) : null}

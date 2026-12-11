@@ -108,3 +108,8 @@
 .status-note small{font-size:8.5px;color:#9a8aa3;line-height:1.3;white-space:normal;max-width:150px}
 td.status-cell,th.status-cell{position:sticky;right:0;background:#fff;box-shadow:-8px 0 12px -10px #6a005530;text-align:right}
 th.status-cell{background:#faf8fb}
+.eval-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.eval-check{display:flex;gap:9px;align-items:flex-start;border:1px solid #e6eee8;background:#f6fbf7;border-radius:10px;padding:9px 11px;color:#2f7d52}
+.eval-check.bad{border-color:#f3d5d0;background:#fff4f2;color:#a0574c}
+.eval-check b{display:block;font-size:11px;color:#3c2a44}
+.eval-check small{display:block;font-size:10px;color:#7a6584;margin-top:2px;line-height:1.4}

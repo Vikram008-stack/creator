@@ -287,9 +287,11 @@ async function holdForApproval(
       await cancelPendingCreatorEmails(q, inv.id, ["REMINDER"], "Creator replied");
     }
     await audit(q, { invitationId: inv.id, campaignId: inv.campaignId, actorType: "SYSTEM", action: "DECISION_AWAITING_APPROVAL", newValue: { decision: d.decision, rule: d.rule, proposedStatus }, reason: d.reason });
-    // One approval email per manager for replies that arrive close together.
+    // One approval email per manager for replies that arrive close together. Replies uploaded
+    // from a workbook are reviewed and approved on the dashboard instead (no approval email).
+    const uploaded = (await q.query<{ id: string }>("select resend_email_id as id from email_messages where id = $1", [m.messageId])).rows[0]?.id?.startsWith("sim_") ?? false;
     const bucket = Math.floor(now.getTime() / (5 * 60_000));
-    await scheduleJob(q, { type: "APPROVAL_DIGEST", scheduledAt: addMinutes(now, 2), idempotencyKey: `approval-digest:${inv.managerEmail.toLowerCase()}:${bucket}`, payload: { manager: inv.managerEmail.toLowerCase() } });
+    if (!uploaded) await scheduleJob(q, { type: "APPROVAL_DIGEST", scheduledAt: addMinutes(now, 2), idempotencyKey: `approval-digest:${inv.managerEmail.toLowerCase()}:${bucket}`, payload: { manager: inv.managerEmail.toLowerCase() } });
   }
   return `AWAITING_APPROVAL: ${d.decision} (${d.rule}) -> ${proposedStatus}`;
 }
