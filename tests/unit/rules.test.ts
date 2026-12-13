@@ -163,6 +163,13 @@ describe("email safety", () => {
     expect(parseManagerDecision("APPROVED.").kind).toBe("YES");
     expect(parseManagerDecision("No").kind).toBe("NO");
     expect(parseManagerDecision("Yes, but only 2 months").kind).toBe("INVALID");
+    expect(parseManagerDecision("Yes, go ahead").kind).toBe("YES");
+    expect(parseManagerDecision("Approved, thanks!").kind).toBe("YES");
+    expect(parseManagerDecision("yes please proceed\n\nOn Sat, Glowleaf wrote:\n> ESCALATION").kind).toBe("YES");
+    expect(parseManagerDecision("No, not this time").kind).toBe("NO");
+    expect(parseManagerDecision("Rejected.").kind).toBe("NO");
+    expect(parseManagerDecision("Approve only if it is 1 month").kind).toBe("INVALID");
+    expect(parseManagerDecision("ok").kind).toBe("INVALID");
     expect(parseManagerDecision("APPROVE TERMS").kind).toBe("INVALID");
     expect(parseManagerDecision("REJECT TERMS\nAPPROVE TERMS: x").kind).toBe("INVALID");
     expect(parseManagerDecision("APPROVE TERMS: exclusivity at 25,000").kind === "APPROVE_TERMS" && parseManagerDecision("APPROVE TERMS: exclusivity at 25,000")).toMatchObject({ amounts: [2500000] });

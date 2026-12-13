@@ -36,7 +36,10 @@ export function parseManagerDecision(body: string): ManagerDecision {
   // A bare YES / NO on the first line. Conditional answers ("yes, but only 2 months") are not
   // guessed at: the manager must write APPROVE TERMS: <exact terms> for those.
   const word = first.replace(/[.!\s]+$/, "").toLowerCase();
-  if (["yes", "y", "yes please", "approve", "approved", "yes approve", "yes approved", "yes, approved", "yes, approve"].includes(word)) return { kind: "YES" };
-  if (["no", "n", "no thanks", "no thank you", "reject", "rejected", "no, reject", "no reject"].includes(word)) return { kind: "NO", note: rest.slice(0, 500) };
+  // Plain-language answers count when they START with a clear yes / no and carry no condition:
+  // "Yes, go ahead", "Approved, thanks" → YES; "No, not this time" → NO; "Yes but only 2 months" → INVALID.
+  const conditional = /\b(but|only|if|unless|except|however|provided|instead|as long as)\b/.test(word);
+  if (!conditional && /^(yes|y|yep|yeah|approve|approved|i approve|accept|accepted|confirm|confirmed)\b/.test(word) && !/\bnot\b/.test(word)) return { kind: "YES" };
+  if (!conditional && /^(no|n|nope|reject|rejected|i reject|decline|declined|deny|denied|don't approve|do not approve)\b/.test(word)) return { kind: "NO", note: rest.slice(0, 500) };
   return { kind: "INVALID", reason: "First line must be YES, NO, APPROVE TERMS: <terms>, REJECT TERMS or REQUEST CLARIFICATION" };
 }
